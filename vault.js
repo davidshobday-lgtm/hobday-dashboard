@@ -122,16 +122,31 @@
     });
   }
 
+  // Returns '' if the token can write to the repo, otherwise a reason.
+  // Write test: a PUT with a deliberately wrong sha. 409/422 means we're allowed to write (nothing is committed).
   async function checkToken(t) {
-    const r = await fetch(API, { headers: { Authorization: 'Bearer ' + t, Accept: 'application/vnd.github+json' } });
-    if (!r.ok) return false;
-    const j = await r.json();
-    return !!(j.permissions && j.permissions.push);
+    const h = { Authorization: 'Bearer ' + t, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' };
+    try {
+      const r = await fetch(API, { headers: h });
+      if (r.status === 401) return 'GitHub says that token is invalid or expired.';
+      if (r.status === 404) return "That token can't see hobday-dashboard. Under Repository access, pick Only select repositories → hobday-dashboard.";
+      if (!r.ok) return 'GitHub error ' + r.status + '.';
+      const w = await fetch(API + '/contents/README.md', { method: 'PUT', headers: h, body: JSON.stringify({ message: 'probe', content: 'eA==', sha: '0000000000000000000000000000000000000000', branch: BRANCH }) });
+      if (w.status === 409 || w.status === 422 || w.ok) return '';
+      if (w.status === 403 || w.status === 404) return "That token can read the repo but can't write. Under Permissions → Repository permissions, set <b>Contents</b> to <b>Read and write</b>.";
+      return 'GitHub error ' + w.status + ' testing write access.';
+    } catch (e) { return 'Network error talking to GitHub: ' + e.message; }
   }
 
   // ---------- public ----------
   let _unlocking = null;
-  function unlock() { return _unlocking || (_unlocking = doUnlock().catch(e => { _unlocking = null; throw e; })); }
+  function unlock() {
+    return _unlocking || (_unlocking = doUnlock().catch(e => {
+      _unlocking = null;
+      overlay(`<div style="font-size:18px;font-weight:700;margin-bottom:8px">Sync problem</div><div style="font-size:14px;color:#475569;margin-bottom:14px">${String(e.message || e)}</div><button style="${btnCss}" onclick="location.reload()">Try again</button><button style="${btnCss};background:#e2e8f0;color:#0f172a;margin-top:8px" onclick="document.getElementById('hvOverlay').remove()">Use offline</button>`);
+      throw e;
+    }));
+  }
   async function doUnlock() {
     if (key && meta) return true;
     let mt = await rawGet('vault/meta.json');
@@ -163,14 +178,15 @@
       while (true) {
         const t = await askToken(m);
         if (!t) break;
-        if (await checkToken(t)) {
+        const why = await checkToken(t);
+        if (!why) {
           token = t;
           const s = await listVault().catch(() => ({}));
           if (s['token.enc']) shas['vault/token.enc'] = s['token.enc'];
           await putFile('vault/token.enc', await encrypt({ token: t, savedAt: new Date().toISOString() }), 'vault: store token');
           break;
         }
-        m = 'That token can\'t write to hobday-dashboard. Check it has Contents: Read and write on that repo.';
+        m = why;
       }
     }
     closeOverlay();
@@ -198,19 +214,28 @@
   // First run: get a token that can write, then a passphrase, then write meta + encrypted token.
   async function setup() {
     let m = 'First-time setup. Paste a fine-grained GitHub token with <b>Contents: Read and write</b> on <b>hobday-dashboard</b> only. It gets stored encrypted.';
-    while (!token) {
-      const t = await askToken(m);
-      if (t && await checkToken(t)) { token = t; break; }
-      m = t ? "That token can't write to hobday-dashboard. Check it has Contents: Read and write on that repo." : 'A token is needed for first-time setup.';
+    let pass = null;
+    while (true) {
+      while (!token) {
+        const t = await askToken(m);
+        const why = t ? await checkToken(t) : 'A token is needed for first-time setup.';
+        if (!why) token = t; else m = why;
+      }
+      if (!pass) pass = await askNewPassphrase();
+      try {
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        meta = { v: 1, salt: b64(salt), iter: 600000 };
+        key = await deriveKey(pass, meta);
+        meta.check = await encrypt({ ok: true });
+        await putFile('vault/meta.json', JSON.stringify(meta), 'vault: create');
+        await putFile('vault/token.enc', await encrypt({ token, savedAt: new Date().toISOString() }), 'vault: store token');
+        lsSet(KEY_LS, b64(await crypto.subtle.exportKey('raw', key)));
+        return;
+      } catch (e) {
+        key = null; meta = null; token = null;
+        m = "Couldn't save to GitHub: " + e.message + ' Check the token and try again.';
+      }
     }
-    const pass = await askNewPassphrase();
-    const salt = crypto.getRandomValues(new Uint8Array(16));
-    meta = { v: 1, salt: b64(salt), iter: 600000 };
-    key = await deriveKey(pass, meta);
-    meta.check = await encrypt({ ok: true });
-    await putFile('vault/meta.json', JSON.stringify(meta), 'vault: create');
-    await putFile('vault/token.enc', await encrypt({ token, savedAt: new Date().toISOString() }), 'vault: store token');
-    lsSet(KEY_LS, b64(await crypto.subtle.exportKey('raw', key)));
   }
 
   async function load(name) {
@@ -255,7 +280,7 @@
   async function replaceToken() {
     token = null;
     const t = await askToken('Paste the new token. It replaces the stored one.');
-    if (t && await checkToken(t)) {
+    if (t && !(await checkToken(t))) {
       token = t;
       const s = await listVault().catch(() => ({}));
       if (s['token.enc']) shas['vault/token.enc'] = s['token.enc'];

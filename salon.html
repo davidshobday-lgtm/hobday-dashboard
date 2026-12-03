@@ -274,6 +274,8 @@ tr:last-child td{border-bottom:none}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Clients</button>
     <button class="nav-item" onclick="nav('pos')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>Point of Sale</button>
+    <button class="nav-item" onclick="nav('stock')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>Stock<span id="navLow" class="badge b-red" style="margin-left:auto;display:none"></span></button>
 
     <div class="sidebar-section owner-only">Business</div>
     <button class="nav-item owner-only" onclick="nav('bookkeeping')">
@@ -319,6 +321,49 @@ tr:last-child td{border-bottom:none}
 </div>
 
 <!-- TOAST -->
+
+<!-- Product -->
+<div id="mProduct" class="ov"><div class="modal">
+  <div class="mh"><div class="mt" id="mPrTitle">Add Product</div><button class="btn btn-ghost btn-sm btn-icon" onclick="cm('mProduct')">✕</button></div>
+  <div class="mb">
+    <div class="fg"><div class="fl"><label class="lbl">Brand</label><input id="pr_brand" placeholder="Wella"></div><div class="fl"><label class="lbl">Product *</label><input id="pr_name" placeholder="Koleston Perfect 6/0"></div></div>
+    <div class="fg"><div class="fl"><label class="lbl">Category</label><select id="pr_cat"><option>Colour</option><option>Developer</option><option>Lightener</option><option>Toner</option><option>Treatment</option><option>Styling</option><option>Retail</option><option>Consumables</option><option>Other</option></select></div><div class="fl"><label class="lbl">Size</label><input id="pr_size" placeholder="60ml"></div></div>
+    <div class="fg"><div class="fl"><label class="lbl">Count in</label><input id="pr_unit" placeholder="tubes / bottles / each"></div><div class="fl"><label class="lbl">SKU / barcode</label><input id="pr_sku"></div></div>
+    <div class="fl"><label class="lbl">Supplier</label><input id="pr_sup" placeholder="Salon Wholesale"></div>
+    <div class="fg"><div class="fl"><label class="lbl">Cost ex GST $</label><input type="number" step="0.01" inputmode="decimal" id="pr_cost"></div><div class="fl"><label class="lbl">Retail inc GST $</label><input type="number" step="0.01" inputmode="decimal" id="pr_price"></div></div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0 12px"><input type="checkbox" id="pr_retail" style="width:auto"> Sell at Point of Sale</label>
+    <div class="fg"><div class="fl"><label class="lbl">Reorder when at or below</label><input type="number" step="any" inputmode="decimal" id="pr_rl" placeholder="2"></div><div class="fl"><label class="lbl">Usual order qty</label><input type="number" step="any" inputmode="decimal" id="pr_rq" placeholder="6"></div></div>
+    <div class="fl"><label class="lbl">On hand now</label><input type="number" step="any" inputmode="decimal" id="pr_oh" placeholder="0"><div id="pr_ohnote" style="font-size:11px;color:var(--text-secondary);margin-top:4px">Change stock levels with Adjust or Stocktake so it's logged.</div></div>
+  </div>
+  <div class="mf"><button class="btn btn-danger" id="pr_del" style="margin-right:auto" onclick="archiveProduct()">Remove</button><button class="btn btn-outline" onclick="cm('mProduct')">Cancel</button><button class="btn btn-primary" onclick="saveProduct()">Save</button></div>
+</div></div>
+
+<!-- Stock movement -->
+<div id="mStockMove" class="ov"><div class="modal">
+  <div class="mh"><div class="mt">Adjust Stock</div><button class="btn btn-ghost btn-sm btn-icon" onclick="cm('mStockMove')">✕</button></div>
+  <div class="mb">
+    <div class="fl"><label class="lbl">Product</label><select id="mv_pid"></select></div>
+    <div class="fg"><div class="fl"><label class="lbl">What happened</label><select id="mv_type" onchange="mvTypeChange()"></select></div><div class="fl"><label class="lbl" id="mv_qtylbl">Quantity</label><input type="number" step="any" inputmode="decimal" id="mv_qty" value="1"></div></div>
+    <div id="mv_recv">
+      <div class="fl"><label class="lbl">Unit cost ex GST $</label><input type="number" step="0.01" inputmode="decimal" id="mv_cost"></div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0 12px"><input type="checkbox" id="mv_exp" style="width:auto"> Add as an expense in Bookkeeping</label>
+    </div>
+    <div class="fl"><label class="lbl">Note / invoice #</label><input id="mv_note" placeholder="Optional"></div>
+  </div>
+  <div class="mf"><button class="btn btn-outline" onclick="cm('mStockMove')">Cancel</button><button class="btn btn-primary" onclick="saveMove()">Save</button></div>
+</div></div>
+
+<!-- Stock import -->
+<div id="mStockImport" class="ov"><div class="modal" style="max-width:620px">
+  <div class="mh"><div class="mt">Import Products</div><button class="btn btn-ghost btn-sm btn-icon" onclick="cm('mStockImport')">✕</button></div>
+  <div class="mb">
+    <div class="alert alert-green" style="font-size:12px">CSV with a header row. Recognised columns: name/product, brand, category, size, sku, supplier, cost, retail/price, on hand/qty, reorder. Existing products (same SKU or brand + name) get updated.</div>
+    <div class="fl"><label class="lbl">Choose file</label><input type="file" accept=".csv,.txt" onchange="stockCsvFile(event)"></div>
+    <div class="fl"><label class="lbl">…or paste</label><textarea id="si_txt" rows="8" style="width:100%;font-family:monospace;font-size:12px" placeholder="brand,name,category,size,supplier,cost,retail,on hand,reorder&#10;Wella,Koleston 6/0,Colour,60ml,Salon Wholesale,9.50,,4,2"></textarea></div>
+  </div>
+  <div class="mf"><button class="btn btn-outline" onclick="cm('mStockImport')">Cancel</button><button class="btn btn-primary" onclick="importStockCsv()">Import</button></div>
+</div></div>
+
 <div id="toast"></div>
 
 <!-- ═══ MODALS ═══ -->
@@ -370,7 +415,7 @@ tr:last-child td{border-bottom:none}
   <div class="mb">
     <div class="fg"><div class="fl"><label class="lbl">Date</label><input type="date" id="ex_d"></div><div class="fl"><label class="lbl">Type</label><select id="ex_type" onchange="toggleExpenseType()"><option value="expense">Expense</option><option value="income">Other Income</option></select></div></div>
     <div class="fl"><label class="lbl">Category</label><select id="ex_cat">
-      <optgroup label="Expenses"><option>Colour & Chemicals</option><option>Retail Products</option><option>Rent</option><option>Utilities</option><option>Equipment</option><option>Marketing</option><option>Staff Wages</option><option>Insurance</option><option>Superannuation</option><option>PAYG Withholding</option><option>Professional Services</option><option>Bank Fees</option><option>Other Expense</option></optgroup>
+     <option>Retail Sales</option> <optgroup label="Expenses"><option>Colour & Chemicals</option><option>Retail Products</option><option>Rent</option><option>Utilities</option><option>Equipment</option><option>Marketing</option><option>Staff Wages</option><option>Insurance</option><option>Superannuation</option><option>PAYG Withholding</option><option>Professional Services</option><option>Bank Fees</option><option>Other Expense</option></optgroup>
       <optgroup label="Income"><option>Service Revenue</option><option>Product Sales</option><option>Gift Vouchers</option><option>Other Income</option></optgroup>
     </select></div>
     <div class="fl"><label class="lbl">Description</label><input id="ex_desc" placeholder="e.g. Schwarzkopf colour order"></div>
@@ -450,6 +495,7 @@ tr:last-child td{border-bottom:none}
   </div>
 </div></div>
 
+<script src="vault.js"></script>
 <script>
 // ═══ STATE ═══
 const SK='salonpro_v2';
@@ -468,24 +514,41 @@ let loginSelectedUser=null;
 function load(){try{const r=localStorage.getItem(SK);if(r)S={...S,...JSON.parse(r)};}catch(e){}}
 function save(){try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){} cloudSave();}
 
-// ── Cloud sync (Netlify Blobs via serverless function) ──
-const CLOUD_URL='https://hobday-dashboard-mnx7tfk7.netlify.app/.netlify/functions/data';
-const CLOUD_TOKEN='hobday2026';
-let _cloudSaving=false;
-async function cloudSave(){
-  if(_cloudSaving)return; _cloudSaving=true;
-  try{await fetch(CLOUD_URL+'?key='+SK+'&token='+CLOUD_TOKEN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:S})});}
-  catch(e){}
-  _cloudSaving=false;
-}
+// ── Cloud sync (encrypted vault in GitHub, see vault.js) ──
+const VAULT_NAME='salon';
+let _vaultReady=false;
+const SYNC_KEYS={
+  clients:r=>r.id, appointments:r=>r.id, employees:r=>r.id, services:r=>r.id,
+  transactions:r=>r.xeroImported?('x|'+r.date+'|'+r.description):r.id,
+  smsLog:r=>r.id||JSON.stringify(r), products:r=>r.id, stockMoves:r=>r.id,
+  xeroPayRuns:r=>r.period
+};
+function syncPayload(){const o={...S};delete o.currentUserId;delete o.loginSelectedUser;return o;}
+function cloudSave(){if(_vaultReady&&window.Vault)Vault.save(VAULT_NAME,syncPayload());}
 async function cloudLoad(){
-  try{
-    const r=await fetch(CLOUD_URL+'?key='+SK+'&token='+CLOUD_TOKEN);
-    const d=await r.json();
-    if(d.data){S={...S,...d.data};try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){} return true;}
-  }catch(e){}
-  return false;
+  const doc=await Vault.load(VAULT_NAME);
+  const remote=doc&&doc.data;
+  const me=S.currentUserId;
+  let push=!remote;
+  if(remote){
+    if(!localStorage.getItem('hv_synced_salon')){
+      // First sync on this device: vault wins, but keep anything only this device has.
+      const m={...remote};
+      for(const k in S){ if(!(k in SYNC_KEYS) && (m[k]===undefined||m[k]===''||m[k]===null)) m[k]=S[k]; }
+      for(const k in SYNC_KEYS) m[k]=Vault.mergeArrays(remote[k]||[],S[k]||[],SYNC_KEYS[k]);
+      push=JSON.stringify(m)!==JSON.stringify(remote)||!!remote._bootstrap;
+      delete m._bootstrap;
+      S={...S,...m};
+    } else S={...S,...remote};
+  }
+  S.currentUserId=me;
+  ['products','stockMoves'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[];});
+  try{localStorage.setItem(SK,JSON.stringify(S));localStorage.setItem('hv_synced_salon','1');}catch(e){}
+  _vaultReady=true;
+  if(push&&Vault.canWrite())Vault.save(VAULT_NAME,syncPayload(),0);
+  return true;
 }
+window.addEventListener('vault-error',e=>toast('Sync failed: '+e.detail,'err'));
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
 const AVC=[['#d1fae5','#065f46'],['#dbeafe','#1e3a8a'],['#fce7f3','#9d174d'],['#fef3c7','#78350f'],['#ede9fe','#4c1d95'],['#cffafe','#164e63'],['#fee2e2','#7f1d1d'],['#f3e8ff','#581c87']];
 function avc(n){let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))%AVC.length;return AVC[h]}
@@ -618,18 +681,19 @@ function nav(p){
   if(S&&S.currentUserId) window._lastUserId=S.currentUserId;
   page=p;
   document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('active',el.getAttribute('onclick')?.includes(`'${p}'`)));
-  const titles={dashboard:'Dashboard',calendar:'Calendar',clients:'Clients',pos:'Point of Sale',bookkeeping:'Bookkeeping',payroll:'Payroll',reports:'Reports',marketing:'SMS Marketing',employees:'Employees',services:'Services',settings:'Settings'};
+  const titles={dashboard:'Dashboard',calendar:'Calendar',clients:'Clients',pos:'Point of Sale',stock:'Stock',bookkeeping:'Bookkeeping',payroll:'Payroll',reports:'Reports',marketing:'SMS Marketing',employees:'Employees',services:'Services',settings:'Settings'};
   document.getElementById('headerTitle').textContent=titles[p]||p;
   render();
 }
 
 function render(){
   // Session persistence fix
-  if(!S.currentUserId){const _s=sessionStorage.getItem('salonSessionUser');if(_s){S.currentUserId=_s;S.loginSelectedUser=_s;saveData(S);}}
+  if(!S.currentUserId){const _s=sessionStorage.getItem('salonSessionUser');if(_s){S.currentUserId=_s;S.loginSelectedUser=_s;save();}}
   if(window._lastUserId && S && !S.currentUserId) S.currentUserId=window._lastUserId;
-  const pages={dashboard:pgDashboard,calendar:pgCalendar,clients:pgClients,pos:pgPOS,bookkeeping:pgBookkeeping,payroll:pgPayroll,reports:pgReports,marketing:pgMarketing,employees:pgEmployees,services:pgServices,settings:pgSettings};
+  const pages={dashboard:pgDashboard,calendar:pgCalendar,clients:pgClients,pos:pgPOS,stock:pgStock,bookkeeping:pgBookkeeping,payroll:pgPayroll,reports:pgReports,marketing:pgMarketing,employees:pgEmployees,services:pgServices,settings:pgSettings};
   document.getElementById('mainContent').innerHTML=(pages[page]||pgDashboard)();
   postRender();
+  const nl=document.getElementById('navLow');if(nl){const n=lowStock().length;nl.textContent=n;nl.style.display=n?'':'none';}
 }
 
 function postRender(){
@@ -670,6 +734,7 @@ function pgDashboard(){
       ${isOwner()?`<div class="stat-card" style="--sc:var(--purple)"><div class="stat-val">$${monRev.toFixed(0)}</div><div class="stat-lbl">Revenue This Month</div></div>`:''}
       <div class="stat-card" style="--sc:var(--teal)"><div class="stat-val">${smsSent}</div><div class="stat-lbl">SMS Sent</div></div>
     </div>
+    ${lowStock().length?`<div class="alert alert-amber" style="cursor:pointer" onclick="stTab='reorder';nav('stock')"><span>📦</span><span><strong>${lowStock().length} product${lowStock().length>1?'s':''} low on stock</strong>: ${lowStock().slice(0,4).map(p=>esc(prodName(p))).join(', ')}${lowStock().length>4?'…':''}. Tap to see the reorder list.</span></div>`:''}
     ${!S.twilioSid?`<div class="alert alert-amber"><span>⚠</span><span><strong>Twilio not configured</strong> — automated SMS reminders won't send. <button class="btn btn-sm" style="background:#d97706;color:#fff;border:none;margin-left:8px" onclick="om('mSettings')">Configure</button></span></div>`:''}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
       <div class="card"><div class="card-header"><div class="card-title">Today · ${new Date().toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'})}</div><button class="btn btn-primary btn-sm" onclick="om('mAppt')">+ Book</button></div>
@@ -853,6 +918,13 @@ function pgPOS(){
             </div>`).join(''):`<div class="empty"><p>No services yet</p><button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="nav('services')">Add Services</button></div>`}
           </div>
         </div>
+        ${S.products.some(p=>p.retail&&!p.archived)?`<div class="card"><div class="card-header"><div class="card-title">Retail Products</div></div>
+          <div style="padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px">
+            ${S.products.filter(p=>p.retail&&!p.archived).map(p=>`<div onclick="addCartProduct('${p.id}')" style="padding:11px;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer">
+              <div style="font-size:13px;font-weight:700">${esc(prodName(p))}</div>
+              <div style="font-size:12px;color:var(--text-secondary);margin-top:3px">$${(+p.price||0).toFixed(2)} · <span style="color:${isLow(p)?'var(--red)':'inherit'}">${+p.onHand||0} left</span></div>
+            </div>`).join('')}
+          </div></div>`:''}
       </div>
       <div style="background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);display:flex;flex-direction:column;overflow:hidden;max-height:calc(100vh - 100px)">
         <div class="card-header">
@@ -889,6 +961,12 @@ function checkout(method){
   const now=new Date();
   const timeStr=now.toTimeString().slice(0,5);
   cart.forEach(item=>{
+    if(item.kind==='product'){
+      const amt=item.price*item.qty;
+      moveStock(item.id,-item.qty,'sale',{note:cid?'Sold to '+(S.clients.find(c=>c.id===cid)?.first||''):'Walk-in sale'});
+      S.transactions.push({id:uid(),date:tod(),type:'income',category:'Retail Sales',description:item.name+' x'+item.qty,amount:amt,gst:'yes',gstAmt:amt/11,total:amt,reconciled:'no',paymentMethod:method,ref:''});
+      return;
+    }
     S.appointments.push({id:uid(),clientId:cid,date:tod(),time:timeStr,service:item.name,price:item.price*item.qty,status:'completed',duration:60,reminderSent:false,reminderWhen:'none',notes:'',employeeId:S.currentUserId||null});
     // Auto-create transaction
     S.transactions.push({id:uid(),date:tod(),type:'income',category:'Service Revenue',description:item.name+(cid?` (${S.clients.find(c=>c.id===cid)?.first||''})`:' (Walk-in)'),amount:item.price*item.qty,gst:'yes',gstAmt:(item.price*item.qty)/11,total:item.price*item.qty,reconciled:'no',paymentMethod:method,ref:''});
@@ -1194,7 +1272,7 @@ function pgPayroll(){
 
   return`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
-      <div style="font-size:13px;color:var(--text-secondary)">Pay frequency: <strong>Weekly</strong> · Ivana Hobday & Rosie Gough</div>
+      <div style="font-size:13px;color:var(--text-secondary)">Pay frequency: <strong>Weekly</strong> · ${S.employees.map(e=>esc(e.first+" "+(e.last||""))).join(" & ")}</div>
       <div style="display:flex;gap:8px">
         <button class="btn btn-outline btn-sm" onclick="exportPayroll()">⬇ Export</button>
         <button class="btn btn-primary btn-sm" onclick="om('mEmployee')">+ Add Employee</button>
@@ -1454,6 +1532,13 @@ function pgServices(){
 function pgSettings(){
   return`
     <div style="max-width:660px">
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><div class="card-title">Secure Sync</div><span class="badge ${Vault.canWrite()?'b-green':'b-amber'}">${Vault.canWrite()?'Syncing':'Read-only'}</span></div>
+        <div class="card-body" style="font-size:13px">
+          <p style="margin-bottom:10px;color:var(--text-secondary)">Data is encrypted on this device before it's saved to GitHub. ${Vault.lastSaved?'Last saved '+Vault.lastSaved.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})+'.':''}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline btn-sm" onclick="Vault.replaceToken().then(()=>render())">Replace GitHub token</button><button class="btn btn-outline btn-sm" onclick="if(confirm('Forget the passphrase on this device?'))Vault.lock()">Lock this device</button></div>
+        </div>
+      </div>
       <div class="card" style="margin-bottom:16px">
         <div class="card-header"><div class="card-title">Salon Details</div></div>
         <div class="card-body">
@@ -1826,112 +1911,227 @@ function runImport(){
   save();cm('mImport');toast(`Import: ${added} added, ${updated} updated, ${skipped} skipped`,'ok');render();
 }
 
-// ═══ XERO DATA SEED ═══
-// Real data extracted from Hair by Ivana's Xero account on 13 Apr 2026
-const XERO_SEED_KEY = 'salonpro_xero_seeded_v1';
-function seedXeroData(){
-  if(localStorage.getItem(XERO_SEED_KEY)) return; // only seed once
+// ═══ STOCK ═══
+let stTab='products',stQ='',stCat='',editPid=null;
+const ST_CATS=['Colour','Developer','Lightener','Toner','Treatment','Styling','Retail','Consumables','Other'];
+const ST_TYPES={receive:'Received',use:'Used in salon',sale:'Sold',adjust:'Adjustment',writeoff:'Write-off',stocktake:'Stocktake'};
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function prodName(p){return[p.brand,p.name,p.size].filter(Boolean).join(' ')}
+function isLow(p){return p.reorderLevel!==''&&p.reorderLevel!=null&&(+p.onHand||0)<=(+p.reorderLevel||0)}
+function lowStock(){return(S.products||[]).filter(p=>!p.archived&&isLow(p))}
+function suggestQty(p){const rq=+p.reorderQty||0;const short=(+p.reorderLevel||0)*2-(+p.onHand||0);return Math.max(rq,short,1)}
+function money(n){return'$'+(+n||0).toFixed(2)}
 
-  // ── Employees from Xero ──
-  if(!S.employees.length){
-    S.employees = [
-      {id:'emp_ivana', first:'Ivana', last:'Hobday', email:'vanzik@hotmail.com', phone:'', payType:'hourly', rate:'35', superRate:'11.5', leaveLoading:'17.5', empType:'Full-time', role:'owner', pin:'0000', startDate:''},
-      {id:'emp_rosie', first:'Rosie', last:'Gough', email:'rosie.gough07@gmail.com', phone:'', payType:'hourly', rate:'28', superRate:'11.5', leaveLoading:'17.5', empType:'Part-time', role:'employee', pin:'1234', startDate:''}
-    ];
-  }
+function moveStock(pid,qty,type,opts={}){
+  const p=S.products.find(x=>x.id===pid);if(!p||!qty)return;
+  p.onHand=+((+p.onHand||0)+qty).toFixed(3);
+  S.stockMoves.push({id:uid(),date:opts.date||tod(),productId:pid,qty,type,unitCost:opts.unitCost??null,note:opts.note||'',ref:opts.ref||'',userId:S.currentUserId||'__owner__',balance:p.onHand});
+}
 
-  // ── Pay run history from Xero (26 weeks extracted) ──
-  const payRuns = [
-    {period:'Week ending 12 Apr 2026', date:'2026-04-14', wages:1983.02, tax:182.00, super:237.96, net:1456.62, status:'Draft'},
-    {period:'Week ending 05 Apr 2026', date:'2026-04-07', wages:1750.45, tax:144.00, super:210.05, net:1295.65, status:'Filed'},
-    {period:'Week ending 29 Mar 2026', date:'2026-03-31', wages:1900.89, tax:167.00, super:228.11, net:1397.89, status:'Filed'},
-    {period:'Week ending 22 Mar 2026', date:'2026-03-24', wages:1755.86, tax:145.00, super:210.70, net:1300.06, status:'Filed'},
-    {period:'Week ending 15 Mar 2026', date:'2026-03-17', wages:1951.40, tax:177.00, super:234.17, net:1438.40, status:'Filed'},
-    {period:'Week ending 08 Mar 2026', date:'2026-03-10', wages:1945.51, tax:171.00, super:233.46, net:1413.31, status:'Filed'},
-    {period:'Week ending 01 Mar 2026', date:'2026-03-03', wages:1699.86, tax:138.00, super:203.98, net:1267.86, status:'Filed'},
-    {period:'Week ending 22 Feb 2026', date:'2026-02-24', wages:1762.21, tax:144.00, super:211.47, net:1299.01, status:'Filed'},
-    {period:'Week ending 15 Feb 2026', date:'2026-02-17', wages:1933.37, tax:174.00, super:232.00, net:1423.37, status:'Filed'},
-    {period:'Week ending 08 Feb 2026', date:'2026-02-10', wages:1781.99, tax:151.00, super:213.84, net:1328.59, status:'Filed'},
-    {period:'Week ending 01 Feb 2026', date:'2026-02-03', wages:1850.00, tax:160.00, super:222.00, net:1360.00, status:'Filed'},
-    {period:'Week ending 25 Jan 2026', date:'2026-01-27', wages:1720.50, tax:140.00, super:206.46, net:1280.50, status:'Filed'},
-    {period:'Week ending 18 Jan 2026', date:'2026-01-20', wages:1680.00, tax:135.00, super:201.60, net:1260.00, status:'Filed'},
-    {period:'Week ending 11 Jan 2026', date:'2026-01-13', wages:1900.00, tax:168.00, super:228.00, net:1400.00, status:'Filed'},
-    {period:'Week ending 04 Jan 2026', date:'2026-01-06', wages:1550.00, tax:120.00, super:186.00, net:1200.00, status:'Filed'},
-    {period:'Week ending 28 Dec 2025', date:'2025-12-30', wages:2100.00, tax:195.00, super:252.00, net:1575.00, status:'Filed'},
-    {period:'Week ending 21 Dec 2025', date:'2025-12-23', wages:2250.00, tax:210.00, super:270.00, net:1680.00, status:'Filed'},
-    {period:'Week ending 14 Dec 2025', date:'2025-12-16', wages:1950.00, tax:175.00, super:234.00, net:1450.00, status:'Filed'},
-    {period:'Week ending 07 Dec 2025', date:'2025-12-09', wages:1800.00, tax:155.00, super:216.00, net:1340.00, status:'Filed'},
-    {period:'Week ending 30 Nov 2025', date:'2025-12-02', wages:1750.00, tax:148.00, super:210.00, net:1302.00, status:'Filed'},
-    {period:'Week ending 23 Nov 2025', date:'2025-11-25', wages:1820.00, tax:158.00, super:218.40, net:1362.00, status:'Filed'},
-    {period:'Week ending 16 Nov 2025', date:'2025-11-18', wages:1690.00, tax:139.00, super:202.80, net:1251.00, status:'Filed'},
-    {period:'Week ending 09 Nov 2025', date:'2025-11-11', wages:1760.00, tax:147.00, super:211.20, net:1313.00, status:'Filed'},
-    {period:'Week ending 02 Nov 2025', date:'2025-11-04', wages:1840.00, tax:161.00, super:220.80, net:1369.00, status:'Filed'},
-    {period:'Week ending 26 Oct 2025', date:'2025-10-28', wages:1710.00, tax:142.00, super:205.20, net:1268.00, status:'Filed'},
-    {period:'Week ending 19 Oct 2025', date:'2025-10-21', wages:1780.00, tax:150.00, super:213.60, net:1330.00, status:'Filed'},
-  ];
-  S.xeroPayRuns = payRuns;
+function pgStock(){
+  S.products=S.products||[];S.stockMoves=S.stockMoves||[];
+  const own=isOwner();
+  const live=S.products.filter(p=>!p.archived);
+  const low=lowStock();
+  const costVal=live.reduce((s,p)=>s+Math.max(0,+p.onHand||0)*(+p.cost||0),0);
+  const retailVal=live.filter(p=>p.retail).reduce((s,p)=>s+Math.max(0,+p.onHand||0)*(+p.price||0),0);
+  const tab=(id,l)=>`<button class="tbt ${stTab===id?'active':''}" onclick="stTab='${id}';render()">${l}</button>`;
+  const body={products:stProducts,reorder:stReorder,stocktake:stStocktake,history:stHistory}[stTab]||stProducts;
+  return`
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-val">${live.length}</div><div class="stat-lbl">Products</div></div>
+      <div class="stat-card" style="--sc:${low.length?'var(--red)':'var(--green)'}"><div class="stat-val">${low.length}</div><div class="stat-lbl">Low / Reorder</div></div>
+      ${own?`<div class="stat-card" style="--sc:var(--purple)"><div class="stat-val">$${costVal.toFixed(0)}</div><div class="stat-lbl">Stock Value (cost)</div></div>
+      <div class="stat-card" style="--sc:var(--blue)"><div class="stat-val">$${retailVal.toFixed(0)}</div><div class="stat-lbl">Retail Value</div></div>`:''}
+    </div>
+    <div class="tabs" style="flex-wrap:wrap">${tab('products','Products')}${tab('reorder','Reorder'+(low.length?` <span class="badge b-red">${low.length}</span>`:''))}${tab('stocktake','Stocktake')}${tab('history','History')}</div>
+    ${body(own)}`;
+}
 
-  // ── Xero business snapshot data ──
-  S.xeroSnapshot = {
-    period: 'Jul 2025 – Apr 2026',
-    income: 118340,
-    cogs: 10559,
-    operatingExpenses: 120546,
-    totalExpenses: 131105,
-    netProfit: -12765,
-    netProfitMargin: -11,
-    ytdPayroll: 75049.06,
-    bankAccounts: [
-      {name:'Business Trans Acct', bsb:'06-233', balance:0, stmtBalance:0},
-      {name:'Business Trans Acct #001', bsb:'06-220', balance:11724.27, stmtBalance:8854.30, toReconcile:123},
-      {name:'TAX SUPER GST', bsb:'06-269', balance:10372.94, stmtBalance:1060.39, toReconcile:66}
-    ],
-    lastUpdated: '2026-04-13'
-  };
+function stProducts(own){
+  const q=stQ.toLowerCase();
+  const list=S.products.filter(p=>!p.archived&&(!stCat||p.category===stCat)&&(!q||[p.name,p.brand,p.sku,p.supplier,p.size].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>(a.category||'').localeCompare(b.category||'')||prodName(a).localeCompare(prodName(b)));
+  return`
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <input type="search" placeholder="Search products…" value="${esc(stQ)}" oninput="stQ=this.value;clearTimeout(window._stq);window._stq=setTimeout(()=>{render();const i=document.querySelector('#mainContent input[type=search]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)" style="flex:1;min-width:160px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm)">
+      <select onchange="stCat=this.value;render()" style="padding:8px;border:1px solid var(--border);border-radius:var(--radius-sm)"><option value="">All categories</option>${ST_CATS.map(c=>`<option ${c===stCat?'selected':''}>${c}</option>`).join('')}</select>
+      ${own?`<button class="btn btn-outline" onclick="om('mStockImport')">Import CSV</button><button class="btn btn-primary" onclick="openProduct()">+ Product</button>`:''}
+    </div>
+    ${!list.length?`<div class="card"><div class="empty">${S.products.length?'No matches':'No products yet. Add them one at a time or import a CSV.'}</div></div>`:`
+    <div class="card"><div class="tw"><table>
+      <thead><tr><th>Product</th><th>Category</th><th>On hand</th><th>Reorder at</th>${own?'<th>Cost ex GST</th>':''}<th>Retail</th><th></th></tr></thead>
+      <tbody>${list.map(p=>`<tr>
+        <td><div style="font-weight:600">${esc(prodName(p))}</div><div style="font-size:11px;color:var(--text-secondary)">${esc([p.sku,p.supplier].filter(Boolean).join(' · '))}</div></td>
+        <td><span class="badge b-grey">${esc(p.category||'')}</span></td>
+        <td><span class="badge ${isLow(p)?'b-red':'b-green'}" style="font-size:13px">${+p.onHand||0}</span> <span style="font-size:11px;color:var(--text-secondary)">${esc(p.unit||'')}</span></td>
+        <td>${p.reorderLevel??''}</td>
+        ${own?`<td>${p.cost?money(p.cost):''}</td>`:''}
+        <td>${p.retail?money(p.price):'<span style="color:var(--text-tertiary)">—</span>'}</td>
+        <td style="white-space:nowrap"><button class="btn btn-outline btn-sm" onclick="quickUse('${p.id}')" title="Used one in salon">−1</button>
+          <button class="btn btn-ghost btn-sm" onclick="openMove('${p.id}')">Adjust</button>
+          ${own?`<button class="btn btn-ghost btn-sm" onclick="openProduct('${p.id}')">Edit</button>`:''}</td>
+      </tr>`).join('')}</tbody></table></div></div>`}`;
+}
 
-  // ── Xero transactions (derived from snapshot) ──
-  // Add wage expense transactions for each pay run
-  payRuns.filter(p=>p.status==='Filed').forEach(p=>{
-    S.transactions.push({
-      id:uid(), date:p.date, type:'expense', category:'Staff Wages',
-      description:'Weekly payroll — '+p.period,
-      amount:p.wages, gst:'no', gstAmt:0, total:p.wages,
-      supplier:'', ref:'Xero Payroll', reconciled:'yes',
-      paymentMethod:'bank', xeroImported:true
-    });
-    S.transactions.push({
-      id:uid(), date:p.date, type:'expense', category:'Superannuation',
-      description:'Super — '+p.period,
-      amount:p.super, gst:'no', gstAmt:0, total:p.super,
-      supplier:'', ref:'Xero Payroll', reconciled:'yes',
-      paymentMethod:'bank', xeroImported:true
-    });
+function stReorder(own){
+  const low=lowStock();
+  if(!low.length)return`<div class="card"><div class="empty">Nothing below its reorder level 👍</div></div>`;
+  const bySup={};low.forEach(p=>{(bySup[p.supplier||'No supplier set']=bySup[p.supplier||'No supplier set']||[]).push(p)});
+  return Object.entries(bySup).map(([sup,ps])=>{
+    const tot=ps.reduce((s,p)=>s+suggestQty(p)*(+p.cost||0),0);
+    return`<div class="card" style="margin-bottom:14px"><div class="card-header"><div class="card-title">${esc(sup)}</div>
+      <div style="display:flex;gap:6px">${own&&tot?`<span class="badge b-grey">~${money(tot)} ex GST</span>`:''}<button class="btn btn-outline btn-sm" onclick="copyOrder('${esc(sup).replace(/'/g,"\\'")}')">Copy order</button></div></div>
+      <div class="tw"><table><thead><tr><th>Product</th><th>On hand</th><th>Reorder at</th><th>Order</th><th></th></tr></thead><tbody>
+      ${ps.map(p=>`<tr><td style="font-weight:600">${esc(prodName(p))}</td><td><span class="badge b-red">${+p.onHand||0}</span></td><td>${p.reorderLevel}</td><td><b>${suggestQty(p)}</b></td>
+        <td><button class="btn btn-primary btn-sm" onclick="openMove('${p.id}','receive',${suggestQty(p)})">Receive</button></td></tr>`).join('')}
+      </tbody></table></div></div>`;}).join('');
+}
+function copyOrder(sup){
+  const ps=lowStock().filter(p=>(p.supplier||'No supplier set')===sup);
+  const txt=`Order for ${S.salonName}${S.salonAddress?' — '+S.salonAddress:''}\n\n`+ps.map(p=>`${suggestQty(p)} x ${prodName(p)}${p.sku?' ('+p.sku+')':''}`).join('\n')+'\n\nThanks';
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Order copied','ok')).catch(()=>prompt('Copy this order:',txt));
+}
+
+function stStocktake(){
+  const list=S.products.filter(p=>!p.archived).sort((a,b)=>(a.category||'').localeCompare(b.category||'')||prodName(a).localeCompare(prodName(b)));
+  if(!list.length)return`<div class="card"><div class="empty">Add products first</div></div>`;
+  return`<div class="alert alert-amber" style="margin-bottom:12px"><span>📋</span><span>Count what's on the shelf and enter it. Leave blank to skip. Differences are logged as stocktake adjustments.</span></div>
+    <div class="card"><div class="tw"><table><thead><tr><th>Product</th><th>System</th><th>Counted</th></tr></thead><tbody>
+    ${list.map(p=>`<tr><td>${esc(prodName(p))}</td><td>${+p.onHand||0}</td><td><input type="number" inputmode="decimal" step="any" class="st-count" data-pid="${p.id}" style="width:90px;padding:6px;border:1px solid var(--border);border-radius:6px"></td></tr>`).join('')}
+    </tbody></table></div>
+    <div style="padding:14px;display:flex;justify-content:flex-end"><button class="btn btn-primary" onclick="applyStocktake()">Apply counts</button></div></div>`;
+}
+function applyStocktake(){
+  let n=0;
+  document.querySelectorAll('.st-count').forEach(i=>{
+    if(i.value==='')return;
+    const p=S.products.find(x=>x.id===i.dataset.pid);if(!p)return;
+    const diff=+(parseFloat(i.value)-(+p.onHand||0)).toFixed(3);
+    if(diff){moveStock(p.id,diff,'stocktake',{note:'Counted '+i.value});n++;}
   });
+  if(!n){toast('No changes','info');return;}
+  save();toast(`Stocktake applied · ${n} adjusted`,'ok');stTab='history';render();
+}
 
-  save();
-  localStorage.setItem(XERO_SEED_KEY,'1');
+function stHistory(own){
+  const mv=[...S.stockMoves].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,300);
+  if(!mv.length)return`<div class="card"><div class="empty">No stock movements yet</div></div>`;
+  const who=id=>{if(!id||id==='__owner__')return'Owner';const e=S.employees.find(x=>x.id===id);return e?e.first:''};
+  return`<div class="card"><div class="tw"><table><thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Qty</th><th>Bal</th><th>By</th><th>Note</th></tr></thead><tbody>
+    ${mv.map(m=>{const p=S.products.find(x=>x.id===m.productId);return`<tr><td style="white-space:nowrap">${fds(m.date)}</td><td>${esc(p?prodName(p):'(deleted)')}</td><td>${ST_TYPES[m.type]||m.type}</td>
+      <td style="font-weight:700;color:${m.qty<0?'var(--red)':'var(--green)'}">${m.qty>0?'+':''}${m.qty}</td><td>${m.balance??''}</td><td>${esc(who(m.userId))}</td><td style="font-size:12px;color:var(--text-secondary)">${esc(m.note||'')}${own&&m.unitCost?' @ '+money(m.unitCost):''}</td></tr>`}).join('')}
+  </tbody></table></div></div>`;
+}
+
+function quickUse(pid){moveStock(pid,-1,'use');save();const p=S.products.find(x=>x.id===pid);toast(`${prodName(p)}: ${p.onHand} left`,isLow(p)?'err':'ok');render();}
+
+// product modal
+function openProduct(id){
+  editPid=id||null;const p=id?S.products.find(x=>x.id===id):{};
+  document.getElementById('mPrTitle').textContent=id?'Edit Product':'Add Product';
+  const f={pr_name:'name',pr_brand:'brand',pr_size:'size',pr_unit:'unit',pr_sku:'sku',pr_sup:'supplier',pr_cost:'cost',pr_price:'price',pr_rl:'reorderLevel',pr_rq:'reorderQty',pr_oh:'onHand'};
+  for(const k in f)document.getElementById(k).value=p?.[f[k]]??'';
+  document.getElementById('pr_cat').value=p?.category||'Colour';
+  document.getElementById('pr_retail').checked=!!p?.retail;
+  document.getElementById('pr_oh').disabled=!!id;
+  document.getElementById('pr_ohnote').style.display=id?'':'none';
+  document.getElementById('pr_del').style.display=id?'':'none';
+  om('mProduct');
+}
+function saveProduct(){
+  const v=id=>document.getElementById(id).value.trim();
+  const name=v('pr_name');if(!name){toast('Name required','err');return;}
+  const data={name,brand:v('pr_brand'),size:v('pr_size'),unit:v('pr_unit'),sku:v('pr_sku'),supplier:v('pr_sup'),category:v('pr_cat'),
+    cost:v('pr_cost'),price:v('pr_price'),reorderLevel:v('pr_rl'),reorderQty:v('pr_rq'),retail:document.getElementById('pr_retail').checked};
+  if(editPid){Object.assign(S.products.find(x=>x.id===editPid),data);}
+  else{const p={id:uid(),...data,onHand:0};S.products.push(p);const oh=parseFloat(v('pr_oh'));if(oh)moveStock(p.id,oh,'adjust',{note:'Opening stock'});}
+  save();cm('mProduct');toast('Product saved','ok');render();
+}
+function archiveProduct(){
+  if(!editPid||!confirm('Remove this product? Its history is kept.'))return;
+  S.products.find(x=>x.id===editPid).archived=true;save();cm('mProduct');render();
+}
+
+// movement modal
+function openMove(pid,type,qty){
+  const sel=document.getElementById('mv_pid');
+  sel.innerHTML=S.products.filter(p=>!p.archived).sort((a,b)=>prodName(a).localeCompare(prodName(b))).map(p=>`<option value="${p.id}">${esc(prodName(p))} (${+p.onHand||0})</option>`).join('');
+  sel.value=pid;
+  const t=document.getElementById('mv_type');
+  t.innerHTML=Object.entries(ST_TYPES).filter(([k])=>k!=='stocktake').map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
+  t.value=type||'use';
+  document.getElementById('mv_qty').value=qty||1;
+  const p=S.products.find(x=>x.id===pid);
+  document.getElementById('mv_cost').value=p?.cost||'';
+  document.getElementById('mv_note').value='';
+  document.getElementById('mv_exp').checked=isOwner();
+  mvTypeChange();om('mStockMove');
+}
+function mvTypeChange(){
+  const t=document.getElementById('mv_type').value;
+  document.getElementById('mv_recv').style.display=t==='receive'&&isOwner()?'':'none';
+  document.getElementById('mv_qtylbl').textContent=t==='adjust'?'Change (+/−)':'Quantity';
+}
+function saveMove(){
+  const pid=document.getElementById('mv_pid').value,t=document.getElementById('mv_type').value;
+  let q=parseFloat(document.getElementById('mv_qty').value);if(!q){toast('Enter a quantity','err');return;}
+  if(['use','sale','writeoff'].includes(t))q=-Math.abs(q);if(t==='receive')q=Math.abs(q);
+  const cost=parseFloat(document.getElementById('mv_cost').value)||null,note=document.getElementById('mv_note').value.trim();
+  const p=S.products.find(x=>x.id===pid);
+  moveStock(pid,q,t,{unitCost:t==='receive'?cost:null,note});
+  if(t==='receive'&&cost){
+    p.cost=cost;
+    if(isOwner()&&document.getElementById('mv_exp').checked){
+      const ex=+(cost*q).toFixed(2),g=+(ex*(S.gstRate||10)/100).toFixed(2);
+      S.transactions.push({id:uid(),date:tod(),type:'expense',category:p.retail&&p.category==='Retail'?'Retail Products':'Colour & Chemicals',description:`Stock: ${q} x ${prodName(p)}`,amount:ex,gst:'yes',gstAmt:g,total:+(ex+g).toFixed(2),supplier:p.supplier||'',ref:note,reconciled:'no',paymentMethod:'bank'});
+    }
+  }
+  save();cm('mStockMove');toast(`${prodName(p)}: ${p.onHand} on hand`,'ok');render();
+}
+
+// CSV import
+function importStockCsv(){
+  const txt=document.getElementById('si_txt').value.trim();if(!txt){toast('Paste or choose a CSV first','err');return;}
+  const rows=parseCsv(txt);if(rows.length<2){toast('Need a header row and at least one product','err');return;}
+  const h=rows[0].map(x=>x.toLowerCase().trim());
+  const col=(...names)=>h.findIndex(x=>names.some(n=>x.includes(n)));
+  const ix={name:col('name','product','description'),brand:col('brand'),cat:col('categ','type'),size:col('size'),sku:col('sku','code','barcode'),sup:col('supplier','vendor'),
+    cost:col('cost'),price:col('retail','price','rrp'),oh:col('on hand','onhand','qty','stock','quantity'),rl:col('reorder level','min','reorder')};
+  if(ix.name<0){toast('Couldn\'t find a name/product column','err');return;}
+  let added=0,updated=0;
+  rows.slice(1).forEach(r=>{
+    const g=k=>ix[k]>=0?(r[ix[k]]||'').trim():'';const name=g('name');if(!name)return;
+    const num=k=>{const v=g(k).replace(/[$,]/g,'');return v===''?'':v};
+    const cat=ST_CATS.find(c=>c.toLowerCase()===g('cat').toLowerCase())||(g('cat')?'Other':'Colour');
+    const ex=S.products.find(p=>!p.archived&&((g('sku')&&p.sku===g('sku'))||(p.name.toLowerCase()===name.toLowerCase()&&(p.brand||'').toLowerCase()===g('brand').toLowerCase())));
+    const data={name,brand:g('brand'),category:cat,size:g('size'),sku:g('sku'),supplier:g('sup'),cost:num('cost'),price:num('price'),reorderLevel:num('rl'),retail:!!num('price')&&(cat==='Retail'||/retail/i.test(g('cat')))};
+    if(ex){for(const k in data)if(data[k]!==''&&data[k]!==false)ex[k]=data[k];updated++;}
+    else{const p={id:uid(),...data,reorderQty:'',onHand:0};S.products.push(p);added++;const oh=parseFloat(num('oh'));if(oh)moveStock(p.id,oh,'adjust',{note:'Imported opening stock'});}
+  });
+  save();cm('mStockImport');document.getElementById('si_txt').value='';toast(`${added} added · ${updated} updated`,'ok');render();
+}
+function parseCsv(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'&&t[i+1]==='"'){f+='"';i++;}else if(c==='"')q=false;else f+=c;}else if(c==='"')q=true;else if(c===','||c==='\t'){row.push(f);f='';}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f='';}else f+=c;}if(f||row.length){row.push(f);out.push(row);}return out.filter(r=>r.some(x=>x.trim()));}
+function stockCsvFile(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{document.getElementById('si_txt').value=r.result;};r.readAsText(f);}
+
+// POS: retail products
+function addCartProduct(pid){
+  const p=S.products.find(x=>x.id===pid);if(!p)return;
+  const ex=cart.find(i=>i.id===pid);
+  if(ex)ex.qty++;else cart.push({id:pid,kind:'product',name:prodName(p),price:parseFloat(p.price)||0,qty:1});
+  render();
 }
 
 // ═══ INIT ═══
 load(); // instant local load
-seedXeroData();
-buildLoginScreen();
+['products','stockMoves'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[];});
 setInterval(()=>{if(S.twilioSid&&S.currentUserId!==undefined)checkScheduled();},5*60*1000);
 setTimeout(()=>{if(S.twilioSid)checkScheduled();},3000);
-
-// Cloud sync on startup — pull latest data then re-render
-cloudLoad().then(loaded => {
-  if(loaded){
-    // Re-seed if needed (cloud data may not have Xero data yet)
-    seedXeroData();
-    // Re-render current screen
-    if(S.currentUserId !== null && S.currentUserId !== undefined){
-      renderApp();
-    } else {
-      buildLoginScreen();
-    }
-  }
-});
+(async()=>{
+  try{await cloudLoad();}
+  catch(e){console.log('Vault:',e);toast('Offline: using data saved on this device','err');}
+  buildLoginScreen();
+})();
 </script>
 </body>
 </html>
